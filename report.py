@@ -63,6 +63,18 @@ def symbol_block(name, ticker):
     return "\n".join(out)
 
 
+def to_persian(text):
+    """Free Google Translate endpoint (unofficial); keeps English if it fails."""
+    try:
+        r = requests.get("https://translate.googleapis.com/translate_a/single", headers=UA, timeout=20,
+                         params={"client": "gtx", "sl": "en", "tl": "fa", "dt": "t", "q": text})
+        r.raise_for_status()
+        return "".join(part[0] for part in r.json()[0])
+    except Exception as e:
+        print("translate", repr(e))
+        return text
+
+
 def calendar_block():
     r = requests.get("https://nfs.faireconomy.media/ff_calendar_thisweek.json", headers=UA, timeout=30)
     r.raise_for_status()
@@ -73,7 +85,7 @@ def calendar_block():
             continue
         t = dt.datetime.fromisoformat(e["date"]).astimezone(TEHRAN)
         if t.date() == today:
-            rows.append(f"🔴 {t:%H:%M}  {html.escape(e['title'])}")
+            rows.append(f"🔴 {t:%H:%M}  {html.escape(to_persian(e['title']))}")
     return "<b>خبرهای مهم امروز (وقت تهران)</b>\n" + ("\n".join(rows) or "خبر پراهمیتی در تقویم نیست.")
 
 
@@ -81,7 +93,7 @@ def headlines_block():
     r = requests.get("https://www.cnbc.com/id/100003114/device/rss/rss.html", headers=UA, timeout=30)
     r.raise_for_status()
     titles = [i.findtext("title", "") for i in ET.fromstring(r.content).iter("item")][:5]
-    return "<b>تیترهای بازار</b>\n" + "\n".join("• " + html.escape(t) for t in titles)
+    return "<b>تیترهای بازار</b>\n" + "\n".join("• " + html.escape(to_persian(t)) for t in titles)
 
 
 def safe(title, fn, *args):
